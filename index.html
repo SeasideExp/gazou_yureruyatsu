@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>何か画像が揺れるやつ加工機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="drafting-bg text-[#1e2c33] min-h-screen flex flex-col">
+  <!-- ヘッダー（銘板風・案内ボタン＆言語切替付き） -->
+  <header class="bg-[#2b414d] text-[#f8fafb] border-b-2 border-[#1e2c33] sticky top-0 z-20 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 id="appTitle" class="text-base sm:text-lg font-bold tracking-tight text-[#f8fafb] truncate">
+            何か画像が揺れるやつ加工機
+          </h1>
+          <span id="appVersion" class="px-2 py-0.5 rounded bg-[#9caeb7] text-[#1e2c33] text-[11px] font-mono font-bold shrink-0">
+            Ver.1.00
+          </span>
+        </div>
+        <span
+          id="headerDropHint"
+          class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d94848] border border-[#b63636] text-white text-xs font-bold shadow-sm"
+        >
+          画像を赤枠内にドロップして使ってね！
+        </span>
+      </div>
+
+      <!-- このツールについて・ヘルプ・言語切替 -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <button
+          id="aboutBtn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-[#375160] hover:bg-[#446273] text-[#edf2f5] text-xs font-semibold transition border border-[#577586]"
+        >
+          このツールについて
+        </button>
+        <button
+          id="helpBtn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-[#375160] hover:bg-[#446273] text-[#edf2f5] text-xs font-semibold transition border border-[#577586]"
+        >
+          ヘルプ
+        </button>
+        <div class="inline-flex rounded-xl bg-[#1e2c33] p-1 border border-[#486170]" role="group" aria-label="Language">
+          <button
+            id="langJaBtn"
+            type="button"
+            aria-pressed="true"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-[#f9fafb] text-[#2b414d] shadow-sm"
+          >
+            日本語
+          </button>
+          <button
+            id="langEnBtn"
+            type="button"
+            aria-pressed="false"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-[#cbd9e0] hover:text-white"
+          >
+            English
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ（レスポンシブ2カラム・配置据え置き） -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左カラム：プレビュー＆ドロップゾーン -->
+    <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+      <div class="craft-card bg-[#f9fafb] rounded-2xl border-2 border-[#344650] overflow-hidden">
+        <!-- ドロップゾーン兼キャンバスエリア（赤枠） -->
+        <div
+          id="dropZone"
+          class="relative checkerboard m-3 rounded-xl border-4 border-[#d94848] min-h-[300px] sm:min-h-[420px] flex items-center justify-center p-4 sm:p-6 transition-colors cursor-pointer select-none"
+        >
+          <canvas
+            id="previewCanvas"
+            class="max-w-full max-h-[520px] w-auto h-auto rounded-lg shadow-md object-contain"
+          ></canvas>
+
+          <!-- ドラッグオーバー時のオーバーレイ -->
+          <div
+            id="dropOverlay"
+            class="pointer-events-none absolute inset-0 bg-[#d94848]/15 border-2 border-dashed border-[#d94848] rounded-lg m-2 hidden items-center justify-center backdrop-blur-[1px]"
+          >
+            <div id="dropOverlayText" class="bg-[#f9fafb]/95 px-5 py-3 rounded-xl border-2 border-[#d94848] shadow-md text-[#b63636] font-bold text-sm">
+              ここに画像をドロップして読み込み
+            </div>
+          </div>
+
+          <!-- 左上バッジ：出力解像度＆パターン情報 -->
+          <div class="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
+            <span id="resolutionBadge" class="px-2.5 py-1 rounded-lg bg-[#2b414d]/95 border border-[#1e2c33] text-[#f9fafb] text-xs font-mono font-bold backdrop-blur-sm">
+              400 × 400 px
+            </span>
+            <span id="frameBadge" class="px-2.5 py-1 rounded-lg bg-[#f9fafb]/95 border border-[#344650] text-[#2b414d] text-xs font-mono font-bold backdrop-blur-sm">
+              パターン 1 / 4
+            </span>
+          </div>
+        </div>
+
+        <!-- プレビュー下部コントロールバー -->
+        <div class="px-4 py-3 bg-[#eef3f6] border-t-2 border-[#d7e1e6] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <!-- 再生 / 一時停止 -->
+            <button
+              id="togglePlayBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-none bg-white border-2 border-[#344650] text-[#2b414d] hover:bg-[#e6eef2] text-sm font-bold transition shadow-sm disabled:opacity-50"
+            >
+              <span id="playIcon">⏸</span>
+              <span id="playLabel">一時停止</span>
+            </button>
+
+            <!-- シード再生成 -->
+            <button
+              id="reseedBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-none bg-white border-2 border-[#344650] text-[#2b414d] hover:bg-[#e6eef2] text-sm font-bold transition shadow-sm disabled:opacity-50"
+            >
+              <span id="reseedLabel">揺れパターンを変更</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- ファイル選択ボタン -->
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+            <button
+              id="selectFileBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-none bg-[#dce6ec] border-2 border-[#344650] text-[#1e2c33] hover:bg-[#cddbe3] text-sm font-bold transition disabled:opacity-50"
+            >
+              <span id="selectFileLabel">画像を読み込む</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：設定パネル＆書き出し -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+      <div class="craft-card bg-[#f9fafb] rounded-2xl border-2 border-[#344650] p-5 flex flex-col gap-4">
+        <!-- パネル見出し -->
+        <div class="flex items-center justify-between border-b-2 border-[#d7e1e6] pb-2.5 gap-2">
+          <h2 id="settingsHeading" class="text-sm font-bold text-[#1e2c33] uppercase tracking-wider">
+            設定
+          </h2>
+        </div>
+
+        <!-- プリセットボタン（ぐにゃぐにゃ / 標準 / びりびり）＋ 詳細設定ボタン -->
+        <div class="grid grid-cols-2 sm:flex sm:items-stretch gap-1.5" role="group" aria-label="Presets and Advanced">
+          <button
+            id="presetWigglyBtn"
+            type="button"
+            data-preset="wiggly"
+            class="preset-btn sm:flex-auto py-2 px-2 rounded-xl border-2 text-xs font-bold whitespace-nowrap transition text-center bg-white border-[#9caeb7] text-[#2b414d] hover:bg-[#eef3f6]"
+          >
+            ぐにゃぐにゃ
+          </button>
+          <button
+            id="presetStandardBtn"
+            type="button"
+            data-preset="standard"
+            class="preset-btn sm:flex-auto py-2 px-2 rounded-xl border-2 text-xs font-bold whitespace-nowrap transition text-center bg-[#2b414d] border-[#1e2c33] text-white shadow-sm"
+          >
+            標準
+          </button>
+          <button
+            id="presetZappyBtn"
+            type="button"
+            data-preset="zappy"
+            class="preset-btn sm:flex-auto py-2 px-2 rounded-xl border-2 text-xs font-bold whitespace-nowrap transition text-center bg-white border-[#9caeb7] text-[#2b414d] hover:bg-[#eef3f6]"
+          >
+            びりびり
+          </button>
+          <button
+            id="advancedToggleBtn"
+            type="button"
+            aria-pressed="false"
+            class="sm:flex-auto py-2 px-2 rounded-xl border-2 text-xs font-bold whitespace-nowrap transition text-center bg-[#eef3f6] border-[#9caeb7] text-[#2b414d] hover:bg-[#e1eaef]"
+          >
+            詳細設定
+          </button>
+        </div>
+
+        <!-- 揺れの強さ -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-sm gap-2">
+            <label id="strengthLabel" for="strengthRange" class="font-bold text-[#233038]">揺れの強さ</label>
+            <span id="strengthVal" class="font-mono text-xs font-bold text-[#d6e4eb] bg-[#2b414d] border border-[#1e2c33] px-2 py-0.5 rounded-md">1.5 px</span>
+          </div>
+          <input id="strengthRange" type="range" min="0.5" max="6.0" step="0.1" value="1.5" class="w-full cursor-pointer accent-[#2b414d]" />
+        </div>
+
+        <!-- 揺れの細かさ -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-sm gap-2">
+            <label id="scaleLabel" for="scaleRange" class="font-bold text-[#233038]">揺れの細かさ</label>
+            <span id="scaleVal" class="font-mono text-xs font-bold text-[#d6e4eb] bg-[#2b414d] border border-[#1e2c33] px-2 py-0.5 rounded-md">18</span>
+          </div>
+          <input id="scaleRange" type="range" min="5" max="40" step="1" value="18" class="w-full cursor-pointer accent-[#2b414d]" />
+        </div>
+
+        <!-- 詳細設定ON時に表示される項目（パターン数・更新レート・動画出力尺） -->
+        <div id="advancedLockedSection" class="hidden flex-col gap-4 p-3 rounded-xl bg-[#eef3f6] border-2 border-[#9caeb7]">
+          <!-- パターン数 -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label id="patternsLabel" for="patternsRange" class="font-bold text-[#233038]">パターン数（ループ枚数）</label>
+              <span id="patternsVal" class="font-mono text-xs font-bold text-[#d6e4eb] bg-[#2b414d] border border-[#1e2c33] px-2 py-0.5 rounded-md">4 枚</span>
+            </div>
+            <input id="patternsRange" type="range" min="2" max="8" step="1" value="4" class="w-full cursor-pointer accent-[#2b414d]" />
+          </div>
+
+          <!-- 更新レート -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-sm">
+              <label id="fpsLabel" for="fpsRange" class="font-bold text-[#233038]">更新レート（FPS）</label>
+              <span id="fpsVal" class="font-mono text-xs font-bold text-[#d6e4eb] bg-[#2b414d] border border-[#1e2c33] px-2 py-0.5 rounded-md">8 fps</span>
+            </div>
+            <input id="fpsRange" type="range" min="2" max="24" step="1" value="8" class="w-full cursor-pointer accent-[#2b414d]" />
+          </div>
+
+          <!-- 動画出力尺 -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-sm gap-2">
+              <label id="durationLabel" for="durationRange" class="font-bold text-[#233038]">動画出力尺</label>
+              <span id="durationVal" class="font-mono text-xs font-bold text-[#d6e4eb] bg-[#2b414d] border border-[#1e2c33] px-2 py-0.5 rounded-md">4 秒</span>
+            </div>
+            <input id="durationRange" type="range" min="1" max="20" step="1" value="4" class="w-full cursor-pointer accent-[#2b414d]" />
+          </div>
+        </div>
+
+        <!-- 背景色 -->
+        <div class="flex flex-col gap-2 pt-3 border-t-2 border-[#d7e1e6]">
+          <div class="flex items-center justify-between text-sm">
+            <label id="bgColorLabel" for="bgColorPicker" class="font-bold text-[#233038]">背景色</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-bg="#ffffff" class="bg-preset w-6 h-6 rounded-md border-2 border-[#9caeb7] bg-white shadow-sm" title="#ffffff"></button>
+              <button type="button" data-bg="#111827" class="bg-preset w-6 h-6 rounded-md border-2 border-[#9caeb7] bg-gray-900 shadow-sm" title="#111827"></button>
+              <button type="button" data-bg="#00ff00" class="bg-preset w-6 h-6 rounded-md border-2 border-[#9caeb7] bg-[#00ff00] shadow-sm" title="#00ff00"></button>
+              <input id="bgColorPicker" type="color" value="#ffffff" class="w-7 h-7 rounded-md border-2 border-[#344650] cursor-pointer p-0.5 bg-white" />
+            </div>
+          </div>
+
+          <!-- 背景透過オプション（GIF / WebM対応） -->
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-[#374954] cursor-pointer select-none mt-0.5">
+            <input id="gifTransparentCheck" type="checkbox" class="rounded border-[#344650] accent-[#2b414d]" />
+            <span id="gifTransparentLabel">GIF / WebM出力時に背景を透過する（透過PNG向け）</span>
+          </label>
+          <p id="bgTransparentHint" class="hidden text-[11px] font-medium text-[#2b414d] bg-[#eef3f6] border border-[#9caeb7] rounded-lg px-2.5 py-1.5 leading-snug"></p>
+        </div>
+
+        <!-- 書き出しボタン（MP4 / WebM / GIF・配置据え置き） -->
+        <div class="flex flex-col gap-2 pt-3 border-t-2 border-[#d7e1e6]">
+          <button
+            id="exportMp4Btn"
+            type="button"
+            class="craft-btn w-full py-2.5 px-4 rounded-xl bg-[#2b414d] hover:bg-[#375160] disabled:bg-[#7f96a3] border-2 border-[#1e2c33] text-white font-bold text-sm transition flex items-center justify-center"
+          >
+            <span id="exportMp4Label">MP4で出力</span>
+          </button>
+
+          <button
+            id="exportWebmBtn"
+            type="button"
+            class="craft-btn w-full py-2.5 px-4 rounded-xl bg-[#446273] hover:bg-[#507285] disabled:bg-[#8fa4b0] border-2 border-[#1e2c33] text-white font-bold text-sm transition flex items-center justify-center"
+          >
+            <span id="exportWebmLabel">WebMで出力</span>
+          </button>
+
+          <button
+            id="exportGifBtn"
+            type="button"
+            class="craft-btn w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#eef3f6] disabled:bg-[#e4ebef] border-2 border-[#344650] text-[#1e2c33] font-bold text-sm transition flex items-center justify-center"
+          >
+            <span id="exportGifLabel">GIFで出力</span>
+          </button>
+        </div>
+
+        <!-- 進捗・ステータス表示 -->
+        <div id="statusBox" class="hidden flex-col gap-1.5 p-3 rounded-xl bg-[#eef3f6] border-2 border-[#9caeb7]">
+          <div class="flex items-center justify-between text-xs font-bold text-[#2b414d]">
+            <span id="statusText">準備中...</span>
+            <span id="statusPercent" class="font-mono">0%</span>
+          </div>
+          <div class="w-full h-2 bg-[#d5e0e6] rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-[#2b414d] transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 標準画面下部：データ・利用に関する常時表示フッター -->
+  <footer class="border-t-2 border-[#344650] bg-[#f5f8fa]/95 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 text-[11px] leading-relaxed text-[#485c67]">
+      <div id="footerNoticeList" class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-1.5"></div>
+    </div>
+  </footer>
+
+  <!-- 別窓モーダル（このツールについて / ヘルプ：ネイティブ dialog） -->
+  <dialog
+    id="infoModalBackdrop"
+    class="info-modal w-[calc(100%-2rem)] max-w-lg"
+    aria-labelledby="infoModalTitle"
+  >
+    <div class="craft-card bg-[#f9fafb] rounded-2xl border-2 border-[#344650] w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#2b414d] border-b-2 border-[#1e2c33] flex items-center justify-between gap-3">
+        <h3 id="infoModalTitle" class="text-base font-bold text-[#f8fafb]"></h3>
+        <button
+          id="infoModalCloseIcon"
+          type="button"
+          class="w-8 h-8 rounded-lg text-[#cbd9e0] hover:text-white hover:bg-[#375160] flex items-center justify-center transition text-lg leading-none"
+          aria-label="閉じる"
+        >
+          ×
+        </button>
+      </div>
+      <div id="infoModalBody" class="px-5 py-4 text-sm text-[#233038] leading-relaxed max-h-[65vh] overflow-y-auto"></div>
+      <div class="px-5 py-3 bg-[#eef3f6] border-t-2 border-[#d7e1e6] flex justify-end">
+        <button
+          id="infoModalCloseBtn"
+          type="button"
+          class="craft-btn px-4 py-2 rounded-xl bg-[#2b414d] hover:bg-[#375160] border-2 border-[#1e2c33] text-white text-xs font-bold transition"
+        >
+          閉じる
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- トースト通知（alert代替） -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border-2 border-[#9caeb7] shadow-lg text-sm font-bold text-white bg-[#2b414d] transition-all duration-300 opacity-0 translate-y-3 pointer-events-none"
+  ></div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/i18n.js"></script>
+  <script defer src="js/sample_image.js"></script>
+  <script defer src="js/webgl.js"></script>
+  <script defer src="js/image_loader.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/exporter.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

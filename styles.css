@@ -1,0 +1,54 @@
+body {
+  font-family: 'Inter', 'Noto Sans JP', sans-serif;
+}
+
+/* 基準色 #9caeb7 ベースの製図ドット背景意匠 */
+.drafting-bg {
+  background-color: #9caeb7;
+  background-image: radial-gradient(rgba(35, 48, 56, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* 製図カード・ボタン用クラフトシャドウ */
+.craft-card {
+  box-shadow: 3px 3px 0 #485c67;
+}
+
+.craft-btn {
+  box-shadow: 2px 2px 0 #1e2c33;
+}
+
+.craft-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1e2c33;
+}
+
+/* 透過確認用のチェッカーボード背景（#9caeb7 系統の淡いグレー） */
+.checkerboard {
+  background-color: #eef2f5;
+  background-image:
+    linear-gradient(45deg, #dce3e8 25%, transparent 25%),
+    linear-gradient(-45deg, #dce3e8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dce3e8 75%),
+    linear-gradient(-45deg, transparent 75%, #dce3e8 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+}
+
+/* ネイティブ dialog モーダル */
+dialog.info-modal {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+dialog.info-modal::backdrop {
+  background: rgba(30, 44, 51, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+body:has(dialog.info-modal[open]) {
+  overflow: hidden;
+}
